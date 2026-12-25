@@ -3,6 +3,7 @@ import {
   Columns2,
   FolderPlus,
   Moon,
+  Play,
   Plus,
   Rows2,
   Search,
@@ -10,6 +11,7 @@ import {
   Settings,
   Sun,
   Terminal,
+  User,
 } from 'lucide-react';
 import { useTabsStore } from '../../stores/useTabsStore';
 import { useCollectionsStore } from '../../stores/useCollectionsStore';
@@ -22,6 +24,8 @@ interface CommandPaletteProps {
   onClose: () => void;
   onSend: () => void;
   onOpenCurl?: (mode: 'export' | 'import') => void;
+  onOpenRunner?: () => void;
+  onOpenAuth?: () => void;
 }
 
 interface PaletteItem {
@@ -36,7 +40,14 @@ interface PaletteItem {
   run: () => void;
 }
 
-export function CommandPalette({ open, onClose, onSend, onOpenCurl }: CommandPaletteProps) {
+export function CommandPalette({
+  open,
+  onClose,
+  onSend,
+  onOpenCurl,
+  onOpenRunner,
+  onOpenAuth,
+}: CommandPaletteProps) {
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
 
@@ -83,6 +94,28 @@ export function CommandPalette({ open, onClose, onSend, onOpenCurl }: CommandPal
         icon: FolderPlus,
         run: () => createCollection(`Collection ${collections.length + 1}`),
       },
+      ...(onOpenRunner
+        ? [
+            {
+              id: 'act-runner',
+              group: 'Actions' as const,
+              label: 'Run collection & assertions',
+              icon: Play,
+              run: () => onOpenRunner(),
+            },
+          ]
+        : []),
+      ...(onOpenAuth
+        ? [
+            {
+              id: 'act-auth',
+              group: 'Actions' as const,
+              label: 'Account / Sign in / Import guest workspace',
+              icon: User,
+              run: () => onOpenAuth(),
+            },
+          ]
+        : []),
       ...(onOpenCurl
         ? [
             {
@@ -169,6 +202,8 @@ export function CommandPalette({ open, onClose, onSend, onOpenCurl }: CommandPal
     activeEnvironmentId,
     onSend,
     onOpenCurl,
+    onOpenRunner,
+    onOpenAuth,
     createTab,
     createCollection,
     toggleSplitOrientation,

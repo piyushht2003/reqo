@@ -8,6 +8,7 @@ import { healthRouter } from './routes/health.js';
 import { executeRouter } from './routes/execute.js';
 import { authRouter } from './routes/auth.js';
 import { demoRouter } from './routes/demo.js';
+import { workspaceRouter } from './routes/workspace.js';
 
 export function createApp() {
   const app = express();
@@ -38,6 +39,7 @@ export function createApp() {
 
   app.use('/api/health', healthRouter);
   app.use('/api/auth', authRouter);
+  app.use('/api/workspace', workspaceRouter);
   app.use('/api/demo', executeLimiter, demoRouter);
   app.use('/api/execute', executeLimiter, executeRouter);
 

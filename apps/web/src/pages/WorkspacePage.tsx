@@ -10,6 +10,8 @@ import { ResponsePanel } from '../features/workspace/ResponsePanel';
 import { StatusBar } from '../features/workspace/StatusBar';
 import { CommandPalette } from '../features/workspace/CommandPalette';
 import { CurlModal } from '../features/workspace/CurlModal';
+import { AuthModal } from '../features/workspace/AuthModal';
+import { CollectionRunnerModal } from '../features/workspace/CollectionRunnerModal';
 import { useTabsStore } from '../stores/useTabsStore';
 import { useWorkspaceStore } from '../stores/useWorkspaceStore';
 import { useCollectionsStore } from '../stores/useCollectionsStore';
@@ -52,6 +54,8 @@ export function WorkspacePage() {
 
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [curlModalMode, setCurlModalMode] = useState<'export' | 'import' | null>(null);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [runnerModalOpen, setRunnerModalOpen] = useState(false);
   const abortControllersRef = useRef<Map<string, AbortController>>(new Map());
   const splitContainerRef = useRef<HTMLDivElement>(null);
 
@@ -187,7 +191,10 @@ export function WorkspacePage() {
 
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden" style={{ backgroundColor: 'var(--bg)' }}>
-      <TopBar onOpenCommandPalette={() => setCommandPaletteOpen(true)} />
+      <TopBar
+        onOpenCommandPalette={() => setCommandPaletteOpen(true)}
+        onOpenAuth={() => setAuthModalOpen(true)}
+      />
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <ActivityRail />
@@ -274,7 +281,12 @@ export function WorkspacePage() {
         onClose={() => setCommandPaletteOpen(false)}
         onSend={() => void handleSend()}
         onOpenCurl={(mode) => setCurlModalMode(mode)}
+        onOpenRunner={() => setRunnerModalOpen(true)}
+        onOpenAuth={() => setAuthModalOpen(true)}
       />
+
+      <AuthModal open={authModalOpen} onClose={() => setAuthModalOpen(false)} />
+      <CollectionRunnerModal open={runnerModalOpen} onClose={() => setRunnerModalOpen(false)} />
 
       {activeTab && (
         <CurlModal

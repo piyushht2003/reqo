@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import {
   ChevronDown,
   Columns2,
@@ -9,12 +10,14 @@ import {
 import { useThemeStore } from '../../stores/useThemeStore';
 import { useWorkspaceStore } from '../../stores/useWorkspaceStore';
 import { useCollectionsStore } from '../../stores/useCollectionsStore';
+import { useAuthStore } from '../../stores/useAuthStore';
 
 interface TopBarProps {
   onOpenCommandPalette?: () => void;
+  onOpenAuth?: () => void;
 }
 
-export function TopBar({ onOpenCommandPalette: _onOpenCommandPalette }: TopBarProps) {
+export function TopBar({ onOpenCommandPalette: _onOpenCommandPalette, onOpenAuth }: TopBarProps) {
   const { theme, toggleTheme } = useThemeStore();
   const {
     activeWorkspaceName,
@@ -25,6 +28,13 @@ export function TopBar({ onOpenCommandPalette: _onOpenCommandPalette }: TopBarPr
     setActiveRail,
   } = useWorkspaceStore();
   const environments = useCollectionsStore((s) => s.environments);
+  const { user, checkSession } = useAuthStore();
+
+  useEffect(() => {
+    void checkSession();
+  }, [checkSession]);
+
+  const avatarInitial = user?.name?.trim().charAt(0).toUpperCase() || 'G';
 
   return (
     <header
@@ -128,15 +138,20 @@ export function TopBar({ onOpenCommandPalette: _onOpenCommandPalette }: TopBarPr
 
         <button
           type="button"
-          className="ml-1 flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-semibold"
+          onClick={onOpenAuth}
+          className="ml-1 flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-semibold transition-opacity hover:opacity-85"
           style={{
-            backgroundColor: 'var(--border-strong)',
-            color: 'var(--text-primary)',
+            backgroundColor: user ? 'var(--accent)' : 'var(--border-strong)',
+            color: user ? 'var(--accent-fg)' : 'var(--text-primary)',
           }}
-          title="Guest mode active — authentication arrives in Phase 4"
-          aria-label="Guest profile"
+          title={
+            user
+              ? `Signed in as ${user.name} (${user.email})`
+              : 'Guest mode active — click to sign in or sync'
+          }
+          aria-label={user ? `Account: ${user.name}` : 'Account and guest mode'}
         >
-          G
+          {avatarInitial}
         </button>
       </div>
     </header>
