@@ -1,0 +1,31 @@
+{
+  "name": "reqo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "reqo. — Send. Inspect. Debug. Modern browser-based API testing and development workspace.",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run build --workspace=@reqo/shared && concurrently -n shared,server,web -c yellow,cyan,magenta \"npm run dev --workspace=@reqo/shared\" \"npm run dev --workspace=@reqo/server\" \"npm run dev --workspace=@reqo/web\"",
+    "dev:web": "npm run dev --workspace=@reqo/web",
+    "dev:server": "npm run dev --workspace=@reqo/server",
+    "build": "npm run build --workspace=@reqo/shared && npm run build --workspace=@reqo/server && npm run build --workspace=@reqo/web",
+    "typecheck": "npm run build --workspace=@reqo/shared && npm run typecheck --workspace=@reqo/server && npm run typecheck --workspace=@reqo/web",
+    "lint": "eslint .",
+    "test": "npm run test --workspace=@reqo/shared && npm run test --workspace=@reqo/server && npm run test --workspace=@reqo/web"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.22.0",
+    "concurrently": "^9.1.2",
+    "eslint": "^9.22.0",
+    "globals": "^16.0.0",
+    "typescript": "^5.8.2",
+    "typescript-eslint": "^8.26.0"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  }
+}

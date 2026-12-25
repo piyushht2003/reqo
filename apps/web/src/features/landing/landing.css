@@ -1,0 +1,158 @@
+/* Scoped strictly to the landing page — zero impact on /workspace */
+.landing-root {
+  --l-bg: #080808;
+  --l-surface: #101010;
+  --l-graphite: #181818;
+  --l-border: #262626;
+  --l-border-subtle: #1A1A1A;
+  --l-fg: #F2F1ED;
+  --l-secondary: #999999;
+  --l-muted: #666666;
+  --l-accent: #A78BFA;
+  --l-font-display: 'General Sans', 'Satoshi', ui-sans-serif, system-ui, sans-serif;
+  --l-font-body: 'Satoshi', ui-sans-serif, system-ui, sans-serif;
+  --l-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* 8px-based fluid spatial system */
+  --l-gutter: clamp(20px, 5vw, 80px);
+  --l-section-py: clamp(72px, 10vw, 152px);
+  --l-showcase-py: clamp(64px, 8.5vw, 128px);
+  --l-closing-py: clamp(96px, 12vw, 184px);
+  --l-hero-pt: clamp(112px, 11vw, 168px);
+  --l-head-gap: clamp(32px, 4.5vw, 64px);
+
+  background-color: var(--l-bg);
+  color: var(--l-fg);
+  font-family: var(--l-font-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.landing-display {
+  font-family: var(--l-font-display);
+}
+
+.landing-mono {
+  font-family: var(--l-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Multi-width container rhythm */
+.l-container-std {
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding-inline: var(--l-gutter);
+}
+
+.l-container-showcase {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: var(--l-gutter);
+}
+
+.l-container-editorial {
+  width: 100%;
+  max-width: 780px;
+}
+
+/* Section spacing rhythm */
+.l-section {
+  padding-block: var(--l-section-py);
+}
+
+.l-showcase {
+  padding-block: var(--l-showcase-py);
+}
+
+.l-closing {
+  padding-block: var(--l-closing-py);
+}
+
+/* Masked line reveal container — bottom padding preserves descenders (g, p, y, q, j) */
+.landing-mask {
+  overflow: hidden;
+  display: block;
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
+}
+
+.landing-mask > span {
+  display: block;
+}
+
+/* Editorial hairline divider */
+.landing-rule {
+  border-color: var(--l-border);
+}
+
+/* Restrained microinteractions (150–200ms) */
+.l-btn {
+  transition: background-color 180ms ease-out,
+    border-color 180ms ease-out,
+    color 180ms ease-out,
+    opacity 180ms ease-out,
+    transform 150ms ease-out;
+}
+
+.l-btn:active {
+  transform: scale(0.98);
+}
+
+.l-btn .l-arrow {
+  transition: transform 180ms ease-out;
+}
+
+.l-btn:hover .l-arrow {
+  transform: translate(3px, -3px);
+}
+
+.l-nav-link {
+  position: relative;
+  transition: color 180ms ease-out;
+}
+
+.l-nav-link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 1px;
+  background-color: var(--l-fg);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.l-nav-link:hover::after {
+  transform: scaleX(1);
+}
+
+.l-card-subtle {
+  transition: border-color 180ms ease-out, transform 180ms ease-out;
+}
+
+.l-card-subtle:hover {
+  border-color: #3A3A3A;
+  transform: translateY(-2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-root [data-reveal],
+  .landing-root [data-hero-line],
+  .landing-root [data-hero-fade],
+  .landing-root [data-hero-eyebrow],
+  .landing-root [data-hero-copy],
+  .landing-root [data-hero-cta],
+  .landing-root [data-hero-stage],
+  .landing-root [data-section-line],
+  .landing-root [data-rb-layer],
+  .landing-root [data-ri-code],
+  .landing-root [data-col-row],
+  .landing-root [data-nav] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

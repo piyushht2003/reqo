@@ -1,0 +1,143 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String          @id @default(cuid())
+  email        String          @unique
+  name         String
+  passwordHash String
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  workspaces   Workspace[]
+  preferences  UserPreference?
+}
+
+model Workspace {
+  id           String           @id @default(cuid())
+  name         String
+  ownerId      String
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  owner        User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  collections  Collection[]
+  environments Environment[]
+  history      RequestHistory[]
+
+  @@index([ownerId])
+}
+
+model Collection {
+  id          String         @id @default(cuid())
+  workspaceId String
+  name        String
+  description String?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  workspace   Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  folders     Folder[]
+  requests    SavedRequest[]
+
+  @@index([workspaceId])
+}
+
+model Folder {
+  id           String         @id @default(cuid())
+  collectionId String
+  parentId     String?
+  name         String
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  collection   Collection     @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  parent       Folder?        @relation("FolderHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
+  children     Folder[]       @relation("FolderHierarchy")
+  requests     SavedRequest[]
+
+  @@index([collectionId])
+  @@index([parentId])
+}
+
+model SavedRequest {
+  id           String     @id @default(cuid())
+  collectionId String
+  folderId     String?
+  name         String
+  method       String
+  url          String
+  paramsJson   Json       @default("[]")
+  headersJson  Json       @default("[]")
+  authJson     Json       @default("{\"type\":\"none\"}")
+  bodyJson     Json       @default("{\"mode\":\"none\",\"raw\":\"\",\"formRows\":[]}")
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  folder       Folder?    @relation(fields: [folderId], references: [id], onDelete: SetNull)
+
+  @@index([collectionId])
+  @@index([folderId])
+}
+
+model Environment {
+  id          String                @id @default(cuid())
+  workspaceId String
+  name        String
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+
+  workspace   Workspace             @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  variables   EnvironmentVariable[]
+
+  @@index([workspaceId])
+}
+
+model EnvironmentVariable {
+  id            String      @id @default(cuid())
+  environmentId String
+  key           String
+  value         String
+  isSecret      Boolean     @default(false)
+  enabled       Boolean     @default(true)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  environment   Environment @relation(fields: [environmentId], references: [id], onDelete: Cascade)
+
+  @@unique([environmentId, key])
+  @@index([environmentId])
+}
+
+model RequestHistory {
+  id          String    @id @default(cuid())
+  workspaceId String
+  method      String
+  url         String
+  status      Int?
+  durationMs  Float?
+  executedAt  DateTime  @default(now())
+
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, executedAt(sort: Desc)])
+}
+
+model UserPreference {
+  id                  String   @id @default(cuid())
+  userId              String   @unique
+  theme               String   @default("dark")
+  splitOrientation    String   @default("vertical")
+  splitRatio          Float    @default(0.48)
+  activeEnvironmentId String?
+  updatedAt           DateTime @updatedAt
+
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
