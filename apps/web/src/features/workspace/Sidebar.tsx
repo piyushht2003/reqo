@@ -20,6 +20,8 @@ import {
 import { useWorkspaceStore } from '../../stores/useWorkspaceStore';
 import { useCollectionsStore } from '../../stores/useCollectionsStore';
 import { useTabsStore } from '../../stores/useTabsStore';
+import { useAuthStore } from '../../stores/useAuthStore';
+import { syncCreateCollection, syncDeleteCollection, syncDeleteRequest } from '../../services/sync';
 import { getMethodColor, getMethodShort } from '../../lib/utils';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { HistoryPanel } from './HistoryPanel';
@@ -118,8 +120,14 @@ export function Sidebar() {
 
   const handleConfirmDelete = () => {
     if (!pendingDelete) return;
-    if (pendingDelete.kind === 'collection') deleteCollection(pendingDelete.id);
-    if (pendingDelete.kind === 'request') deleteRequest(pendingDelete.id);
+    if (pendingDelete.kind === 'collection') {
+      deleteCollection(pendingDelete.id);
+      if (useAuthStore.getState().user) void syncDeleteCollection(pendingDelete.id);
+    }
+    if (pendingDelete.kind === 'request') {
+      deleteRequest(pendingDelete.id);
+      if (useAuthStore.getState().user) void syncDeleteRequest(pendingDelete.id);
+    }
     if (pendingDelete.kind === 'clear-history') clearHistory();
     setPendingDelete(null);
   };
@@ -160,7 +168,11 @@ export function Sidebar() {
               </button>
               <button
                 type="button"
-                onClick={() => createCollection(`Collection ${collections.length + 1}`)}
+                onClick={() => {
+                  const nextName = `Collection ${collections.length + 1}`;
+                  createCollection(nextName);
+                  if (useAuthStore.getState().user) void syncCreateCollection(nextName);
+                }}
                 title="Create collection"
                 aria-label="Create collection"
                 className="reqo-transition inline-flex h-7 w-7 items-center justify-center rounded opacity-75 hover:opacity-100"

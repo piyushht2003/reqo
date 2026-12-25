@@ -44,6 +44,13 @@ interface CollectionsState {
   addHistoryEntry: (entry: Omit<HistoryEntry, 'id' | 'executedAt'>) => void;
   deleteHistoryEntry: (id: string) => void;
   clearHistory: () => void;
+  hydrateFromServer: (data: {
+    collections: Collection[];
+    folders: Folder[];
+    requests: SavedRequest[];
+    environments: Environment[];
+    history: HistoryEntry[];
+  }) => void;
 }
 
 const usersColId = 'col-users-api';
@@ -390,6 +397,15 @@ export const useCollectionsStore = create<CollectionsState>()(
         })),
 
       clearHistory: () => set({ history: [] }),
+
+      hydrateFromServer: (data) =>
+        set((state) => ({
+          collections: data.collections.length > 0 ? data.collections : state.collections,
+          folders: data.collections.length > 0 ? data.folders : state.folders,
+          requests: data.collections.length > 0 ? data.requests : state.requests,
+          environments: data.environments.length > 0 ? data.environments : state.environments,
+          history: data.history.length > 0 ? data.history : state.history,
+        })),
     }),
     {
       name: 'reqo.workspace.v1',

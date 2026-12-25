@@ -15,7 +15,9 @@ import { CollectionRunnerModal } from '../features/workspace/CollectionRunnerMod
 import { useTabsStore } from '../stores/useTabsStore';
 import { useWorkspaceStore } from '../stores/useWorkspaceStore';
 import { useCollectionsStore } from '../stores/useCollectionsStore';
+import { useAuthStore } from '../stores/useAuthStore';
 import { executeRequest } from '../services/api';
+import { syncAddHistory, syncSaveRequest } from '../services/sync';
 
 export function WorkspacePage() {
   const {
@@ -80,21 +82,29 @@ export function WorkspacePage() {
 
     if (outcome.ok) {
       setResponse(activeTab.id, outcome.data, null);
-      addHistoryEntry({
+      const historyEntry = {
         method: resolvedConfig.method,
         url: resolvedConfig.url,
         status: outcome.data.status,
         durationMs: outcome.data.durationMs,
-      });
+      };
+      addHistoryEntry(historyEntry);
+      if (useAuthStore.getState().user) {
+        void syncAddHistory(historyEntry);
+      }
     } else {
       setResponse(activeTab.id, null, outcome.error);
       if (outcome.error.code !== 'REQUEST_CANCELLED') {
-        addHistoryEntry({
+        const historyEntry = {
           method: resolvedConfig.method,
           url: resolvedConfig.url,
           status: null,
           durationMs: null,
-        });
+        };
+        addHistoryEntry(historyEntry);
+        if (useAuthStore.getState().user) {
+          void syncAddHistory(historyEntry);
+        }
       }
     }
   }, [activeTab, activeEnvironment, setExecuting, setResponse, addHistoryEntry]);
@@ -126,6 +136,14 @@ export function WorkspacePage() {
       folderId: saved.folderId,
       name: saved.name,
     });
+    if (useAuthStore.getState().user) {
+      void syncSaveRequest({
+        name: saved.name,
+        collectionId: saved.collectionId,
+        folderId: saved.folderId,
+        config: saved.config,
+      });
+    }
   }, [activeTab, collections, saveRequest, markSaved]);
 
   // Global keyboard shortcuts (capture phase so shortcuts work even inside Monaco Editor;
