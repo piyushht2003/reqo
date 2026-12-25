@@ -216,3 +216,157 @@ workspaceRouter.post('/import', async (req: AuthenticatedRequest, res, next) => 
     next(err);
   }
 });
+
+// ---- Authenticated CRUD sync endpoints (all scoped to owner's primary workspace) ----
+
+const collectionBodySchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  description: z.string().max(500).optional(),
+});
+
+workspaceRouter.post('/collections', async (req: AuthenticatedRequest, res, next) => {
+  try {
+    const prisma = getPrisma();
+    if (!prisma || !req.user) {
+      res.status(503).json({ error: { code: 'DB_NOT_CONFIGURED', message: 'Database is not configured.' } });
+      return;
+    }
+    const body = collectionBodySchema.parse(req.body);
+    const workspace = await getOrCreatePrimaryWorkspace(req.user.sub);
+    if (!workspace) {
+      res.status(503).json({ error: { code: 'DB_NOT_CONFIGURED', message: 'Database is not configured.' } });
+      return;
+    }
+    const created = await prisma.collection.create({
+      data: { workspaceId: workspace.id, name: body.name, description: body.description },
+    });
+    res.status(201).json({ collection: created });
+  } catch (err) {
+    next(err);
+  }
+});
+
+workspaceRouter.delete('/collections/:id', async (req: AuthenticatedRequest, res, next) => {
+  try {
+    const prisma = getPrisma();
+    if (!prisma || !req.user) {
+      res.status(503).json({ error: { code: 'DB_NOT_CONFIGURED', message: 'Database is not configured.' } });
+      return;
+    }
+    const id = String(req.params.id);
+    const deleted = await prisma.collection.deleteMany({
+      where: { id, workspace: { ownerId: req.user.sub } },
+    });
+    if (deleted.count === 0) {
+      res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Collection not found.' } });
+      return;
+    }
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+const savedRequestBodySchema = z.object({
+  collectionId: z.string().min(1),
+  folderId: z.string().optional(),
+  name: z.string().trim().min(1).max(160),
+  config: z.object({
+    method: httpMethodSchema,
+    url: z.string().max(4096),
+    params: z.array(keyValueRowSchema),
+    headers: z.array(keyValueRowSchema),
+    auth: authConfigSchema,
+    body: bodyConfigSchema,
+  }),
+});
+
+workspaceRouter.post('/requests', async (req: AuthenticatedRequest, res, next) => {
+  try {
+    const prisma = getPrisma();
+    if (!prisma || !req.user) {
+      res.status(503).json({ error: { code: 'DB_NOT_CONFIGURED', message: 'Database is not configured.' } });
+      return;
+    }
+    const body = savedRequestBodySchema.parse(req.body);
+    const ownedCol = await prisma.collection.findFirst({
+      where: { id: body.collectionId, workspace: { ownerId: req.user.sub } },
+    });
+    if (!ownedCol) {
+      res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Collection not found.' } });
+      return;
+    }
+    const created = await prisma.savedRequest.create({
+      data: {
+        collectionId: ownedCol.id,
+        folderId: body.folderId ?? null,
+        name: body.name,
+        method: body.config.method,
+        url: body.config.url,
+        paramsJson: body.config.params,
+        headersJson: body.config.headers,
+        authJson: body.config.auth,
+        bodyJson: body.config.body,
+      },
+    });
+    res.status(201).json({ request: created });
+  } catch (err) {
+    next(err);
+  }
+});
+
+workspaceRouter.delete('/requests/:id', async (req: AuthenticatedRequest, res, next) => {
+  try {
+    const prisma = getPrisma();
+    if (!prisma || !req.user) {
+      res.status(503).json({ error: { code: 'DB_NOT_CONFIGURED', message: 'Database is not configured.' } });
+      return;
+    }
+    const id = String(req.params.id);
+    const deleted = await prisma.savedRequest.deleteMany({
+      where: { id, collection: { workspace: { ownerId: req.user.sub } } },
+    });
+    if (deleted.count === 0) {
+      res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Request not found.' } });
+      return;
+    }
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+const historyBodySchema = z.object({
+  method: httpMethodSchema,
+  url: z.string().max(4096),
+  status: z.number().int().nullable(),
+  durationMs: z.number().nullable(),
+});
+
+workspaceRouter.post('/history', async (req: AuthenticatedRequest, res, next) => {
+  try {
+    const prisma = getPrisma();
+    if (!prisma || !req.user) {
+      res.status(503).json({ error: { code: 'DB_NOT_CONFIGURED', message: 'Database is not configured.' } });
+      return;
+    }
+    const body = historyBodySchema.parse(req.body);
+    const workspace = await getOrCreatePrimaryWorkspace(req.user.sub);
+    if (!workspace) {
+      res.status(503).json({ error: { code: 'DB_NOT_CONFIGURED', message: 'Database is not configured.' } });
+      return;
+    }
+    const created = await prisma.requestHistory.create({
+      data: {
+        workspaceId: workspace.id,
+        method: body.method,
+        url: body.url,
+        status: body.status,
+        durationMs: body.durationMs,
+      },
+    });
+    res.status(201).json({ entry: created });
+  } catch (err) {
+    next(err);
+  }
+});
